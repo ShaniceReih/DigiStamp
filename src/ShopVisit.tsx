@@ -5,6 +5,7 @@ import StampIcon from './StampIcon'
 import LoyaltyCard from './LoyaltyCard'
 import { cafeColumns } from './lib/loyalty'
 import type { Cafe, Reward } from './lib/loyalty'
+import CustomerEngagement from './CustomerEngagement'
 
 type Balance = {
   stamps: number
@@ -124,6 +125,8 @@ export default function ShopVisit({
             Your digital stamp will be added after
             the cashier verifies your transaction.
           </p>
+          <CustomerEngagement mode="history" shopId={shop.id} />
+          <CustomerEngagement mode="play" shopId={shop.id} />
         </>
       )}
     </section>

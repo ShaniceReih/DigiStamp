@@ -65,17 +65,20 @@ export default function CafeSettings({ cafe, access, rewards, onSaved }: Props) 
         <LoyaltyCard cafe={draft} stamps={3} rewards={rewards.length ? rewards : [{ id: 'preview', shop_id: cafe.id, title: 'Your reward', required_stamps: 5, is_active: true }]} />
       </div>
       <section className="reward-settings"><h2>Rewards</h2><p className="subtitle">Set a stamp target and reward name for this café. Changes apply to existing balances.</p>
-        {rewards.map(reward => <RewardForm key={`${reward.id}-${reward.title}-${reward.required_stamps}-${reward.is_active}`} cafeId={cafe.id} reward={reward} enabled={rewardAccess} onSaved={onSaved} />)}
-        <RewardForm cafeId={cafe.id} enabled={rewardAccess} onSaved={onSaved} />
+        {rewards.map(reward => <RewardForm key={JSON.stringify(reward)} cafeId={cafe.id} reward={reward} enabled={rewardAccess} enhanced={featureEnabled(access,'enhanced_customization',now)} onSaved={onSaved} />)}
+        <RewardForm cafeId={cafe.id} enabled={rewardAccess} enhanced={featureEnabled(access,'enhanced_customization',now)} onSaved={onSaved} />
       </section>
     </section>
   )
 }
 
-function RewardForm({ cafeId, reward, enabled, onSaved }: { cafeId: string; reward?: Reward; enabled: boolean; onSaved: () => void }) {
+function RewardForm({ cafeId, reward, enabled,enhanced, onSaved }: { cafeId: string; reward?: Reward; enabled: boolean;enhanced:boolean; onSaved: () => void }) {
   const [title, setTitle] = useState(reward?.title ?? '')
   const [target, setTarget] = useState(String(reward?.required_stamps ?? 10))
   const [active, setActive] = useState(reward?.is_active ?? true)
+  const [stamps,setStamps]=useState(enhanced?reward?.stamps_per_visit??1:1)
+  const [start,setStart]=useState(reward?.starts_at?.slice(0,10)??'')
+  const [end,setEnd]=useState(reward?.ends_at?.slice(0,10)??'')
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState('')
   const [failed, setFailed] = useState(false)
@@ -85,8 +88,8 @@ function RewardForm({ cafeId, reward, enabled, onSaved }: { cafeId: string; rewa
     setSaving(true)
     setMessage('')
     try {
-      const { error } = await supabase.rpc('save_shop_reward', {
-        p_shop_id: cafeId, p_reward_id: reward?.id ?? null, p_title: title.trim(), p_required_stamps: Number(target), p_is_active: active,
+      const { error } = await supabase.rpc('save_loyalty_campaign', {
+        p_shop_id: cafeId, p_id: reward?.id ?? null, p_title: title.trim(), p_target: Number(target), p_active: active,p_stamps:stamps,p_starts_at:start?new Date(start+'T00:00:00+08:00').toISOString():null,p_ends_at:end?new Date(end+'T23:59:59+08:00').toISOString():null,
       })
       if (error) throw error
       setFailed(false)
@@ -101,6 +104,8 @@ function RewardForm({ cafeId, reward, enabled, onSaved }: { cafeId: string; rewa
       <legend>{reward ? 'Edit reward' : 'Add a reward'}</legend>
       <label>Reward name<input value={title} onChange={event => setTitle(event.target.value)} required maxLength={120} placeholder="e.g. Your café’s reward" /></label>
       <label>Stamps required<input type="number" min="1" max="100" step="1" required value={target} onChange={event => setTarget(event.target.value)} /></label>
+      <label>Stamps awarded per verified purchase<input type="number" required min={1} max={enhanced?10:1} disabled={!enhanced} value={stamps} onChange={event=>setStamps(Number(event.target.value))} /></label><p className="wallet-note">Enhanced stamp quantities require Premium or Gold. Each purchase still counts as one visit.</p>
+      <label>Campaign starts (optional) · Manila date<input type="date" value={start} onChange={event=>setStart(event.target.value)} /></label><label>Campaign ends (optional) · Manila date<input type="date" min={start} value={end} onChange={event=>setEnd(event.target.value)} /></label>
       <label className="checkbox-label"><input type="checkbox" checked={active} onChange={event => setActive(event.target.checked)} />Visible to customers</label>
       <button type="submit" className="primary-button">{saving ? 'Saving…' : reward ? 'Save reward' : 'Add reward'}</button>
     </fieldset>

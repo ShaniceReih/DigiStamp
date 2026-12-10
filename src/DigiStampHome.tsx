@@ -1,12 +1,13 @@
-import { useEffect, useState } from 'react'
+import { lazy,Suspense,useEffect, useState } from 'react'
 import { supabase } from './lib/supabase'
 import { cafeColumns, cafeStyle, errorText } from './lib/loyalty'
 import type { Cafe, Reward } from './lib/loyalty'
 import StampIcon from './StampIcon'
 import LoyaltyCard from './LoyaltyCard'
-import MerchantHome from './MerchantHome'
+const MerchantHome=lazy(()=>import('./MerchantHome'))
 import CustomerPass from './CustomerPass'
 import ProfileAvatar from './ProfileAvatar'
+const CustomerEngagement=lazy(()=>import('./CustomerEngagement'))
 
 type Membership = { shop_id: string; role: 'owner' | 'cashier' }
 type WalletRow = { shop_id: string; stamps: number; points: number }
@@ -30,6 +31,12 @@ export default function DigiStampHome({ userId, userName, photoUrl, email, onSig
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
   }, [customerTab])
+  useEffect(()=>{
+    const refreshWallet=()=>{if(document.visibilityState==='visible')setRefresh(value=>value+1)}
+    window.addEventListener('focus',refreshWallet)
+    const timer=setInterval(()=>{if(view==='wallet'||!memberships.length)refreshWallet()},30000)
+    return ()=>{window.removeEventListener('focus',refreshWallet);clearInterval(timer)}
+  },[view,memberships.length])
 
   useEffect(() => {
     let active = true
@@ -73,7 +80,7 @@ export default function DigiStampHome({ userId, userName, photoUrl, email, onSig
 
   if (checking) return <p className="loading-state" role="status">Checking DigiStamp account…</p>
   if (roleError) return <><h1 className="app-state-title">Account access</h1><p role="alert" className="error">Unable to verify your café permissions: {roleError}</p><button type="button" className="wallet-refresh" onClick={() => { setChecking(true); setRoleError(''); setRoleAttempt(value => value + 1) }}>Try again</button></>
-  return <>
+  return <Suspense fallback={<p role="status">Loading DigiStamp workspace…</p>}><>
     {memberships.length > 0 && <nav className="workspace-nav" aria-label="Account view">
       <button type="button" aria-pressed={view === 'merchant'} onClick={() => setView('merchant')}>Café workspace</button>
       <button type="button" aria-pressed={view === 'wallet'} onClick={() => { setLoading(true); setError(''); setView('wallet') }}>My wallet</button>
@@ -104,12 +111,14 @@ export default function DigiStampHome({ userId, userName, photoUrl, email, onSig
           const balance = wallet.find(account => account.shop_id === reward.shop_id)?.stamps ?? 0
           return cafe && <article key={reward.id} className="reward-ticket" style={cafeStyle(cafe)}><span className="reward-ticket-icon"><StampIcon kind="gift" /></span><div><p>{cafe.name}</p><h3>{reward.title}</h3><span>{balance} / {reward.required_stamps} stamps · {balance >= reward.required_stamps ? 'Target reached' : `${reward.required_stamps - balance} to go`}</span>{cafe.qr_code && <a href={`/?shop=${encodeURIComponent(cafe.qr_code)}`}>View café card →</a>}</div></article>
         })}
-        <p className="wallet-note">Reward redemption is coming soon. Reaching a target does not redeem a reward automatically.</p>
+        <p className="wallet-note">Loyalty reward redemption is coming soon. Reaching a target does not redeem a reward automatically.</p>
+        <CustomerEngagement mode="rewards" />
       </section>}
-      {customerTab === 'play' && <section className="play-preview"><span className="play-illustration" aria-hidden="true"><StampIcon kind="play" /></span><span className="coming-soon">Coming soon</span><h2>A small moment of fun.</h2><p>Quick café games are on the way. Games and their rewards will become available after a cashier verifies an eligible purchase.</p><button className="primary-button" type="button" onClick={() => setCustomerTab('wallet')}>Back to my stamps</button></section>}
+      {customerTab === 'play' && <CustomerEngagement mode="play" onChanged={()=>setRefresh(value=>value+1)} />}
       {customerTab === 'account' && <section className="customer-account"><div className="profile-card"><div className="profile-card-identity"><ProfileAvatar large name={userName || email} src={photoUrl} /><div><p className="profile-name">{userName || 'DigiStamp member'}</p><p className="subtitle">{email}</p></div></div></div>
       <button type="button" className="wallet-refresh" onClick={onSettings}>Account settings</button>
       <CustomerPass userId={userId} />
+      <CustomerEngagement mode="history" />
       {error && <p className="error" role="status">{error}</p>}
       <button type="button" className="text-button sign-out" onClick={onSignOut} disabled={signingOut}>{signingOut ? 'Signing out…' : 'Sign Out'}</button>
       </section>}
@@ -120,5 +129,5 @@ export default function DigiStampHome({ userId, userName, photoUrl, email, onSig
         <button type="button" aria-current={customerTab === 'account' ? 'page' : undefined} onClick={() => setCustomerTab('account')}><StampIcon kind="user" />Account</button>
       </nav>
     </section>}
-  </>
+  </></Suspense>
 }

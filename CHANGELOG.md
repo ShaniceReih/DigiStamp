@@ -2,6 +2,16 @@
 
 Release versions use semantic versioning. Dates use Asia/Manila time.
 
+## [Unreleased] - 2026-12-10
+
+- Add password recovery/reset, isolated password confirmation, session checks, double-confirmed email requests and reauthenticated account deletion.
+- Move verified stamp issuance behind the trusted account endpoint, with branch/campaign validation, normalized receipt uniqueness, audit and authentication throttling.
+- Add centralized Basic/Premium/Gold memberships, configurable limits, one-time complimentary Premium grants, expiry/read-only reporting grace and administrator management.
+- Extend existing purchases/rewards for shared business balances, branch attribution, verified-visit analytics, monthly comparisons and protected CSV reports.
+- Add private verified-visit feedback, owner review, merchant wheel configuration, atomic server draws, inventory/spin limits, earned reward history and password-confirmed claims.
+- Add branch/staff controls and PHP1500 optional service requests; no payment collection or production deployment.
+- Add branded email templates, isolated PostgreSQL regression tests, browser checks and deployment/metric documentation. Hosted Auth, SMTP and dedicated-account smoke tests remain required before launch.
+
 ## [0.5.0] - 2026-10-21
 
 ### Owner Billing Overview

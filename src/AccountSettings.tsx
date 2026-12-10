@@ -7,6 +7,8 @@ import UsernameField from './UsernameField'
 import ProfileAvatar from './ProfileAvatar'
 import { avatarBucket, prepareProfilePhoto, validateProfilePhoto } from './lib/profilePhoto'
 import { notifyProfileUpdated, useProfileRevision } from './lib/profileUpdates'
+import PasswordField from './PasswordField'
+import { accountAction } from './lib/accountSecurity'
 
 type Account = { full_name: string; username: string; customer_code: string; roles: string[]; avatar_path?: string | null }
 type Props = { userId: string; photoUrl: string | null; onPhotoSaved: (path: string | null) => void; email: string; onBack: () => void; onAdmin: () => void; onSaved: (name: string) => void; onDeleted: () => void }
@@ -21,6 +23,8 @@ export default function AccountSettings({ userId, photoUrl, onPhotoSaved, email,
   const [message, setMessage] = useState('')
   const [failed, setFailed] = useState(false)
   const [confirmation, setConfirmation] = useState('')
+  const [emailPassword,setEmailPassword]=useState('')
+  const [deletePassword,setDeletePassword]=useState('')
   const [attempt, setAttempt] = useState(0)
   const [photo, setPhoto] = useState<File | null>(null)
   const [preview, setPreview] = useState<string | null>(null)
@@ -98,17 +102,17 @@ export default function AccountSettings({ userId, photoUrl, onPhotoSaved, email,
   async function saveEmail(event: FormEvent) {
     event.preventDefault()
     await run(async () => {
-      const { data, error } = await supabase.auth.updateUser({ email: newEmail.trim() })
-      if (error) throw error
-      return data.user?.email === newEmail.trim() ? 'Email updated.' : 'Email change requested. Check your current and new inboxes for confirmation instructions. Your sign-in email stays unchanged until confirmation.'
+      try {
+        const data=await accountAction({action:'change_email',email:newEmail.trim(),password:emailPassword})
+        return data.message
+      } finally {setEmailPassword('')}
     })
   }
   async function deleteAccount(event: FormEvent) {
     event.preventDefault()
     await run(async () => {
-      const { data, error } = await supabase.functions.invoke('account-management', { body: { action: 'delete_self', confirmation } })
-      if (error) throw new Error(await error.context?.json?.().then((body: { error?: string }) => body.error).catch(() => null) || errorText(error))
-      if (!data?.success) throw new Error(data?.error || 'Account was not deleted.')
+      try {await accountAction({action:'delete_self',confirmation,password:deletePassword})}
+      finally {setDeletePassword('')}
       await supabase.auth.signOut({ scope: 'local' })
       onDeleted()
       return 'Account deleted.'
@@ -128,8 +132,8 @@ export default function AccountSettings({ userId, photoUrl, onPhotoSaved, email,
       </section>
       {account.roles.includes('Admin') && <button type="button" className="wallet-refresh" onClick={onAdmin}>Open admin panel</button>}
       <form onSubmit={saveProfile}><fieldset disabled={busy}><legend>Profile</legend><label>Full name<input value={name} onChange={event => setName(event.target.value)} required maxLength={120} autoComplete="name" /></label><UsernameField value={username} current={account.username} onChange={setUsername} /><button type="submit" className="primary-button">Save profile</button></fieldset></form>
-      <form onSubmit={saveEmail}><fieldset disabled={busy}><legend>Email address</legend><p className="wallet-note">Current sign-in email: {email}</p><label>New email address<input type="email" value={newEmail} onChange={event => setNewEmail(event.target.value)} required autoComplete="email" /></label><button type="submit" className="wallet-refresh" disabled={newEmail.trim() === email}>Update email</button></fieldset></form>
-      <form className="danger-zone" onSubmit={deleteAccount}><fieldset disabled={busy}><legend>Delete account</legend><p>This permanently removes your login, profile, café memberships, and stamp balances. Anonymized transaction records remain for café accounting. Sole café owners and the last developer admin must transfer responsibility first.</p><label>Type DELETE to confirm<input value={confirmation} onChange={event => setConfirmation(event.target.value)} autoComplete="off" placeholder="DELETE" /></label><button type="submit" className="danger-button" disabled={confirmation !== 'DELETE'}>Permanently delete my account</button></fieldset></form>
+      <form onSubmit={saveEmail}><fieldset disabled={busy}><legend>Email address</legend><p className="wallet-note">Current sign-in email: {email}</p><label>New email address<input type="email" value={newEmail} onChange={event => setNewEmail(event.target.value)} required autoComplete="email" maxLength={320} /></label><PasswordField label="Current password to change email" value={emailPassword} onChange={setEmailPassword} /><button type="submit" className="wallet-refresh" disabled={newEmail.trim().toLowerCase() === email.toLowerCase()}>Request email change</button></fieldset></form>
+      <form className="danger-zone" onSubmit={deleteAccount}><fieldset disabled={busy}><legend>Delete account</legend><p>This permanently removes your login, profile, café memberships, and stamp balances. Anonymized transaction records remain for café accounting. Sole café owners and the last developer admin must transfer responsibility first. Existing business subscriptions, branches and customer records stay with the remaining owners.</p><label>Type DELETE to confirm<input value={confirmation} onChange={event => setConfirmation(event.target.value)} autoComplete="off" placeholder="DELETE" /></label><PasswordField label="Current password to delete account" value={deletePassword} onChange={setDeletePassword} /><button type="submit" className="danger-button" disabled={confirmation !== 'DELETE'}>Permanently delete my account</button></fieldset></form>
     </>}
     {message && <p role="status" className={failed ? 'error' : 'success'}>{message}</p>}
     {!account && failed && <button type="button" className="wallet-refresh" onClick={() => { setMessage(''); setAttempt(value => value + 1) }}>Try again</button>}

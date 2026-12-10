@@ -4,14 +4,18 @@ import type { FormEvent } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { supabase } from './lib/supabase'
 import './App.css'
+import './features.css'
 import DigiStampHome from './DigiStampHome'
-import ShopVisit from './ShopVisit'
+const ShopVisit=lazy(()=>import('./ShopVisit'))
 import WelcomeScreen from './WelcomeScreen'
 import UsernameField from './UsernameField'
 import ProfileAvatar from './ProfileAvatar'
 import { profilePhotoUrl } from './lib/profilePhoto'
 import { useProfileRevision } from './lib/profileUpdates'
 import { normalizeUsername, usernameError } from './lib/usernames'
+import PasswordRecovery from './PasswordRecovery'
+import { passwordError } from './lib/accountSecurity'
+import { recoverySessionMetadata } from './lib/recovery'
 
 
 
@@ -20,6 +24,11 @@ const AdminPanel = lazy(() => import('./AdminPanel'))
 const AccountSettings = lazy(() => import('./AccountSettings'))
 
 function App() {
+  const [recovery,setRecovery]=useState<'request'|'link'|'ready'|'invalid'|null>(()=>{
+    const params=new URLSearchParams(location.search)
+    const hash=new URLSearchParams(location.hash.slice(1))
+    return params.has('recovery')||hash.get('type')==='recovery'||hash.has('error') ? (params.has('error')||hash.has('error')?'invalid':'link') : null
+  })
   const [mode, setMode] = useState<Mode>('signup')
   const [showWelcome, setShowWelcome] = useState(true)
   const [user, setUser] = useState<User | null>(null)
@@ -68,6 +77,20 @@ const shopSlug = new URLSearchParams(
     const { data: { subscription } } =
       supabase.auth.onAuthStateChange((_event, session) => {
         if (active) {
+          if(session) {
+            const metadata=recoverySessionMetadata(session.access_token)
+            const query=new URLSearchParams(location.search),hash=new URLSearchParams(location.hash.slice(1))
+            const requested=query.has('recovery')||hash.get('type')==='recovery'
+            const invalid=query.has('error')||hash.has('error')
+            const restored=!!metadata.id&&sessionStorage.getItem('digistamp-recovery-session')===metadata.id
+            // Auth may consume the URL before React mounts. INITIAL_SESSION then
+            // carries the same fresh email proof even if PASSWORD_RECOVERY was missed.
+            if(!invalid&&metadata.freshEmailAuth&&(_event==='PASSWORD_RECOVERY'||(_event==='INITIAL_SESSION'&&(requested||restored)))) {
+              sessionStorage.setItem('digistamp-recovery-session',metadata.id)
+              setRecovery('ready')
+              const clean=new URL(location.href);clean.hash='';clean.searchParams.delete('code');history.replaceState(null,'',clean)
+            }
+          }
           setUser(session?.user ?? null)
           if (!session) { setScreen('app'); setProfileName('') }
           setChecking(false)
@@ -79,6 +102,12 @@ const shopSlug = new URLSearchParams(
       subscription.unsubscribe()
     }
   }, [])
+
+  useEffect(()=>{
+    if(recovery!=='link')return
+    const timer=setTimeout(()=>setRecovery(current=>current==='link'?'invalid':current),8000)
+    return ()=>clearTimeout(timer)
+  },[recovery])
 
   useEffect(() => {
     let active = true
@@ -101,8 +130,8 @@ const shopSlug = new URLSearchParams(
         return
       }
 
-      if (password.length < 8) {
-        setMessage('Password must contain at least 8 characters.')
+      if (passwordError(password)) {
+        setMessage(passwordError(password))
         setIsError(true)
         return
       }
@@ -182,6 +211,12 @@ const shopSlug = new URLSearchParams(
     setConfirmPassword('')
   }
 
+  if(recovery)return <PasswordRecovery state={recovery} onBack={()=>{
+    sessionStorage.removeItem('digistamp-recovery-session')
+    const clean=new URL(location.href);clean.hash='';clean.searchParams.delete('recovery');clean.searchParams.delete('error');clean.searchParams.delete('error_code');clean.searchParams.delete('error_description');history.replaceState(null,'',clean)
+    void supabase.auth.signOut({scope:'local'});setRecovery(null);switchMode('login');setShowWelcome(false)
+  }} />
+
   if (checking) {
     return <div className="page"><p className="loading-state" role="status">Loading DigiStamp...</p></div>
   }
@@ -196,7 +231,7 @@ const shopSlug = new URLSearchParams(
           </header>
           <div className="welcome-box">
             {screen === 'settings' ? <Suspense fallback={<p role="status">Loading account settings…</p>}><AccountSettings key={user.id} userId={user.id} photoUrl={avatarUrl} onPhotoSaved={path=>{setAvatarPath(path);setPhotoVersion(value=>value+1)}} email={user.email ?? ''} onBack={() => setScreen('app')} onAdmin={() => setScreen('admin')} onSaved={setProfileName} onDeleted={() => { setUser(null); setScreen('app'); setProfileName(''); setAvatarPath(null); setShowWelcome(true) }} /></Suspense> : screen === 'admin' ? <Suspense fallback={<p role="status">Loading admin panel…</p>}><AdminPanel currentUserId={user.id} onBack={() => setScreen('settings')} /></Suspense> : shopSlug ? (
-              <ShopVisit userId={user.id} shopSlug={shopSlug} />
+              <Suspense fallback={<p role="status">Loading café…</p>}><ShopVisit userId={user.id} shopSlug={shopSlug} /></Suspense>
             ) : (
               <DigiStampHome key={user.id} photoUrl={avatarUrl} userId={user.id} userName={profileName || String(user.user_metadata?.full_name || '')} email={user.email ?? ''} onSignOut={handleLogout} signingOut={loading} onSettings={() => setScreen('settings')} />
             )}
@@ -291,6 +326,8 @@ const shopSlug = new URLSearchParams(
               required
             />
           </label>
+
+          {mode==='login'&&<button className="text-button" type="button" onClick={()=>setRecovery('request')}>Forgot password?</button>}
 
           {mode === 'signup' && (
             <label>

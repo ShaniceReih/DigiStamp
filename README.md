@@ -1,32 +1,37 @@
-# React + TypeScript + Vite
+# DigiStamp
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+DigiStamp is a mobile-first loyalty app built with React, TypeScript, Vite and Supabase. Customers collect business-specific stamps; owners and branch cashiers verify purchases using the existing dual QR workflow and their own password.
 
-Currently, two official plugins are available:
+The major system update is implemented locally. The new schema/functions must be deployed to a reviewed Supabase environment, and actual public environment values, hosted authentication and verified SMTP must be configured before live use. No production deployment or data changes were performed.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Run locally
 
-## React Compiler
+Use Node.js 24 LTS. Run `npm ci`, copy `.env.example` to an ignored `.env`, supply `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`, then run `npm run dev`. Never expose a service-role key to Vite or the browser. Without public service configuration, the app displays an unavailable state rather than a blank screen.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Run `npm run build`, `npm run lint`, `npm test`, and `npm run emails:build`. Tests use a disposable PostgreSQL-compatible engine and mocked Auth, without production accounts or credentials. Browser fixtures and screenshots remain in ignored tooling directories.
 
-## Expanding the Oxlint configuration
+## Included workflows
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
+- Recovery/reset, password visibility and validation, confirmed email changes, protected deletion and refresh-session revocation.
+- Password-confirmed, atomic purchase stamps by QR, customer code or username, with receipt, branch, campaign and individual staff audit.
+- Owner analytics and monthly reports using real purchases: unique/new/returning/repeat customers, visit charts, frequency, inactivity, campaign and branch comparisons.
+- Backend-authorized CSV downloads with filter precision, timestamp metadata and spreadsheet formula protection.
+- Private verified-visit feedback and merchant review.
+- Optional owner-configured Spin the Wheel: server outcomes, stock and eligibility limits, scheduling, earned reward history and protected claims.
+- Basic/Premium/Gold membership administration, one-month complimentary Premium, configurable limits, expiry/read-only grace, branch/staff management and optional PHP1500 service requests.
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
-```
+Payments, automatic charging and invoice generation are not integrated. Existing loyalty reward redemption remains a future workflow; promotional reward claims are implemented. External setup and live smoke-test requirements are tracked explicitly rather than treated as completed.
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+## Project documentation
+
+- [Implementation checklist and audit](IMPLEMENTATION_CHECKLIST.md)
+- [Source audit and architecture map](SYSTEM_AUDIT.md)
+- [Changed/new file inventory](IMPLEMENTATION_FILES.md)
+- [Deployment, migrations, permissions and staging gates](DEPLOYMENT.md)
+- [Email/authentication configuration](EMAIL_SETUP.md)
+- [Subscription matrix and analytics definitions](ANALYTICS.md)
+- [Local verification evidence and remaining checks](VERIFICATION.md)
+- [Changelog](CHANGELOG.md)
+- [Product context](PRODUCT.md) and [existing visual system](DESIGN.md)
+
+Migration files 001?009 remain unchanged. Migrations 010?014 extend the existing business, reward and purchase records; they do not reset accounts, IDs or stamp balances. Branches share the business's balance and retain individual visit attribution. Preserve the migration order and coordinate the updated Edge function/frontend with the security grant changes.

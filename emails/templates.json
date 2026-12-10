@@ -1,0 +1,47 @@
+{
+  "sender_name": "DigiStamp",
+  "from_address": null,
+  "reply_to": null,
+  "templates": [
+    {
+      "key": "confirmation",
+      "subject": "Confirm your DigiStamp account",
+      "path": "supabase/templates/confirmation.html"
+    },
+    {
+      "key": "invite",
+      "subject": "Your DigiStamp invitation",
+      "path": "supabase/templates/invite.html"
+    },
+    {
+      "key": "magic_link",
+      "subject": "Your DigiStamp sign-in link",
+      "path": "supabase/templates/magic_link.html"
+    },
+    {
+      "key": "recovery",
+      "subject": "Reset your DigiStamp password",
+      "path": "supabase/templates/recovery.html"
+    },
+    {
+      "key": "email_change",
+      "subject": "Confirm your DigiStamp email change",
+      "path": "supabase/templates/email_change.html"
+    },
+    {
+      "key": "reauthentication",
+      "subject": "Your DigiStamp verification code",
+      "path": "supabase/templates/reauthentication.html"
+    },
+    {
+      "key": "password_changed_notification",
+      "subject": "Your DigiStamp password changed",
+      "path": "supabase/templates/password_changed_notification.html"
+    },
+    {
+      "key": "email_changed_notification",
+      "subject": "Your DigiStamp email changed",
+      "path": "supabase/templates/email_changed_notification.html"
+    }
+  ]
+}

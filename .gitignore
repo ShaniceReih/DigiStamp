@@ -25,3 +25,10 @@ dist-ssr
 
 # Local design inspections and visual fixtures
 .taste-skill/
+
+# Local credentials and test tooling
+.env
+.env.*
+!.env.example
+.supabase/
+.impeccable/review/

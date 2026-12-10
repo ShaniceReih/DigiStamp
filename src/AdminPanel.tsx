@@ -3,6 +3,8 @@ import type { FormEvent } from 'react'
 import { supabase } from './lib/supabase'
 import { errorText } from './lib/loyalty'
 import { notifyProfileUpdated, useProfileRevision } from './lib/profileUpdates'
+import AdminCommercial from './AdminCommercial'
+import PasswordField from './PasswordField'
 
 type Row = Record<string, unknown>
 async function findStaffAccount(account: string, isActive = () => true): Promise<Row | undefined> {
@@ -16,7 +18,7 @@ async function findStaffAccount(account: string, isActive = () => true): Promise
     page += 1
   }
 }
-const sections: Record<string, string> = { profiles: 'Users', shops: 'Cafés', shop_staff: 'Staff assignments', rewards: 'Rewards', loyalty_accounts: 'Stamp balances', purchase_transactions: 'Purchases', reward_redemptions: 'Redemptions', shop_feature_access: 'Feature access', platform_admins: 'Developer admins', audit_events: 'Audit trail' }
+const sections: Record<string, string> = { profiles: 'Users', shops: 'Cafés', shop_staff: 'Staff assignments', rewards: 'Rewards', loyalty_accounts: 'Stamp balances', purchase_transactions: 'Purchases', reward_redemptions: 'Redemptions', shop_feature_access: 'Legacy customization access', platform_admins: 'Developer admins', audit_events: 'Audit trail' }
 const sectionGroups = [
   {label:'People', entities:['profiles','shop_staff','platform_admins']},
   {label:'Cafés & rewards', entities:['shops','rewards','shop_feature_access']},
@@ -24,13 +26,15 @@ const sectionGroups = [
 ]
 const fields: Record<string, string[]> = {
   profiles: ['full_name','username'], shops: ['name','description','address','qr_code','brand_color','card_color','logo_url','stamp_icon'], shop_staff: ['shop_id','user_id','role'],
-  rewards: ['shop_id','title','description','required_stamps','is_active'], loyalty_accounts: ['stamps','points'], shop_feature_access: ['status','trial_ends_at','features'],
+  rewards: ['shop_id','title','description','required_stamps','is_active'], loyalty_accounts: ['stamps','points'],
 }
 const labels: Record<string, string> = { full_name:'Full name', username:'Username', shop_id:'Café ID', user_id:'User ID', required_stamps:'Required stamps', is_active:'Active reward', qr_code:'Café QR identifier', brand_color:'Brand color', card_color:'Card background', logo_url:'Logo URL', stamp_icon:'Stamp style', trial_ends_at:'Trial ends at (ISO date)', features:'Features (comma-separated)' }
 const options: Record<string, string[]> = { role:['customer','owner','cashier'], stamp_icon:['check','star','cafe'], status:['trial','active','disabled'] }
 const empty: Record<string, Row> = { shops:{ name:'', description:'',address:'',qr_code:'',brand_color:'#995F2F',card_color:'#FBF6E8',logo_url:null,stamp_icon:'check' }, shop_staff:{shop_id:'',user_id:'',role:'cashier'}, rewards:{shop_id:'',title:'',description:'',required_stamps:10,is_active:true} }
 
 export default function AdminPanel({ onBack, currentUserId }: { onBack: () => void; currentUserId: string }) {
+  const [commercial,setCommercial]=useState(false)
+  const [adminPassword,setAdminPassword]=useState('')
   const [entity, setEntity] = useState('profiles')
   const profileRevision = useProfileRevision()
   const [rows, setRows] = useState<Row[]>([])
@@ -160,7 +164,8 @@ export default function AdminPanel({ onBack, currentUserId }: { onBack: () => vo
   }
   async function accountAction(action: string) {
     await run(async () => {
-      const { data, error } = await supabase.functions.invoke('account-management', { body: { action, user_id:selected?.id, email, full_name:inviteName, username:inviteUsername, confirmation:deleteText, reason:reason.trim() } })
+      const { data, error } = await supabase.functions.invoke('account-management', { body: { action, user_id:selected?.id, email, full_name:inviteName, username:inviteUsername, confirmation:deleteText, reason:reason.trim(),password:adminPassword } })
+      setAdminPassword('')
       if (error) { let detail = ''; try { detail = (await error.context.json()).error } catch { /* fall back to request error */ } throw new Error(detail || errorText(error)) }
       if (!data?.success) throw new Error(data?.error || 'Request failed')
       if (action === 'delete_user' && selected?.id === currentUserId) await supabase.auth.signOut({ scope:'local' })
@@ -182,8 +187,10 @@ export default function AdminPanel({ onBack, currentUserId }: { onBack: () => vo
     if (Array.isArray(value) && value.every(item=>typeof item==='string')) return value.join(', ') || 'None'
     return typeof value === 'object' ? JSON.stringify(value, null, 2) : String(value)
   }
+  if(commercial)return <AdminCommercial onBack={()=>setCommercial(false)} />
   return <section className="admin-panel">
     <button type="button" className="text-button welcome-back" disabled={busy} onClick={onBack}>← Back to account</button><h1>Developer admin</h1>
+    <button type="button" className="wallet-refresh" onClick={()=>setCommercial(true)}>Memberships & customization services</button>
     <label className="admin-mobile-navigation">Admin section<select aria-label="Admin section" value={entity} disabled={busy} onChange={event=>openSection(event.target.value)}>{sectionGroups.map(group=><optgroup key={group.label} label={group.label}>{group.entities.map(key=><option key={key} value={key}>{sections[key]}</option>)}</optgroup>)}</select></label>
     <div className="admin-workspace"><nav className="admin-navigation" aria-label="Admin sections">{sectionGroups.map(group=><div key={group.label}><p>{group.label}</p>{group.entities.map(key=><button type="button" key={key} disabled={busy} aria-current={entity===key?'page':undefined} onClick={()=>openSection(key)}>{sections[key]}</button>)}</div>)}</nav>
     <div className="admin-content">
@@ -215,9 +222,9 @@ export default function AdminPanel({ onBack, currentUserId }: { onBack: () => vo
           : <input value={Array.isArray(draft[field]) ? (draft[field] as string[]).join(', ') : String(draft[field] ?? '')} type={['stamps','points','required_stamps'].includes(field)?'number':'text'} min="0" onChange={event => setDraft({...draft,[field]:field==='features'?event.target.value.split(',').map(value=>value.trim()).filter(Boolean):['stamps','points','required_stamps'].includes(field)?Number(event.target.value):event.target.value || (field==='logo_url'?null:'')})} />}
       </label>)}<label>Reason for this change<textarea required minLength={5} maxLength={500} value={reason} onChange={event=>setReason(event.target.value)} /></label><button type="submit" className="primary-button">Save audited changes</button></fieldset></form>}
       {!fields[entity] && <p className="wallet-note">Historical records are read-only. Correct stamp balances through Stamp balances; every correction is audited.</p>}
-      {editing && entity==='profiles' && <div className="admin-account-actions"><h3>Account administration</h3><label>Sign-in email<input type="email" value={email} onChange={event=>setEmail(event.target.value)} /></label><label>Audit reason<textarea value={reason} onChange={event=>setReason(event.target.value)} /></label><button type="button" className="wallet-refresh" disabled={busy} onClick={()=>void accountAction('update_email')}>Update email and send confirmation</button>
+      {editing && entity==='profiles' && <div className="admin-account-actions"><h3>Account administration</h3><p className="wallet-note">The account owner changes their sign-in email in Account settings, after password verification and email confirmation.</p><label>Audit reason<textarea value={reason} onChange={event=>setReason(event.target.value)} /></label>
         <button type="button" className="wallet-refresh" disabled={busy} onClick={()=>void run(async()=>{const {error}=await supabase.rpc('admin_set_access',{p_user_id:selected.id,p_enabled:!selected.is_admin,p_reason:reason});if(error)throw error;setSelected(null);return 'Admin access updated.'})}>{selected.is_admin?'Remove':'Grant'} developer admin access</button>
-        <label>Type DELETE to remove this user<input value={deleteText} onChange={event=>setDeleteText(event.target.value)} /></label><button type="button" className="danger-button" disabled={busy||deleteText!=='DELETE'} onClick={()=>void accountAction('delete_user')}>Delete selected user</button></div>}
+        <label>Type DELETE to remove this user<input value={deleteText} onChange={event=>setDeleteText(event.target.value)} /></label><PasswordField label="Your administrator password to delete this account" value={adminPassword} onChange={setAdminPassword} /><button type="button" className="danger-button" disabled={busy||deleteText!=='DELETE'||!adminPassword} onClick={()=>void accountAction('delete_user')}>Delete selected user</button></div>}
       {editing && entity==='shop_staff' && !!selected.id && <button type="button" className="danger-button" disabled={busy} onClick={()=>void run(async()=>{const {error}=await supabase.rpc('admin_remove_staff',{p_id:selected.id,p_reason:reason});if(error)throw error;setSelected(null);return 'Staff assignment removed.'})}>Remove staff assignment</button>}
       <button type="button" className="text-button" disabled={busy} onClick={backToList}>{editing?'Cancel and return to list':'Back to list'}</button>
     </section>}

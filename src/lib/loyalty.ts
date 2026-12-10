@@ -11,7 +11,7 @@ export type Cafe = {
   logo_url: string | null
   stamp_icon: 'check' | 'star' | 'cafe'
 }
-export type Reward = { id: string; shop_id: string; title: string; required_stamps: number; is_active: boolean }
+export type Reward = { id: string; shop_id: string; title: string; required_stamps: number; is_active: boolean;stamps_per_visit?:number;starts_at?:string|null;ends_at?:string|null }
 export type FeatureAccess = { status: 'trial' | 'active' | 'disabled'; trial_ends_at: string; features: string[] }
 export const cafeColumns = 'id, name, description, address, qr_code, brand_color, card_color, logo_url, stamp_icon'
 
