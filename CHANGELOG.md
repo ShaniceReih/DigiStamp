@@ -9,8 +9,9 @@ Release versions use semantic versioning. Dates use Asia/Manila time.
 - Add centralized Basic/Premium/Gold memberships, configurable limits, one-time complimentary Premium grants, expiry/read-only reporting grace and administrator management.
 - Extend existing purchases/rewards for shared business balances, branch attribution, verified-visit analytics, monthly comparisons and protected CSV reports.
 - Add private verified-visit feedback, owner review, merchant wheel configuration, atomic server draws, inventory/spin limits, earned reward history and password-confirmed claims.
-- Add branch/staff controls and PHP1500 optional service requests; no payment collection or production deployment.
+- Add branch/staff controls and PHP1500 optional service requests; no payment collection.
 - Add branded email templates, isolated PostgreSQL regression tests, browser checks and deployment/metric documentation. Hosted Auth, SMTP and dedicated-account smoke tests remain required before launch.
+- Complete the explicitly approved production backend rollout: reconcile earlier migration history without rerunning old SQL, apply migrations 010-014, deploy account-management, and verify existing record preservation and live endpoint authorization. Preserve hosted Auth/SMTP configuration; full dedicated-account, delivery and device checks remain open. See DEPLOYMENT_STATUS.md.
 
 ## [0.5.0] - 2026-10-21
 

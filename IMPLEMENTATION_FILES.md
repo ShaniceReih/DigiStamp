@@ -2,7 +2,7 @@
 
 Baseline: commit 8f7547c. This inventory covers the major system update. Ignored browser fixtures, screenshots, build output and installed dependencies are excluded.
 
-23 modified files and 44 new files (67 total).
+23 modified files and 45 new files (68 total).
 
 | File | Change | Purpose |
 |---|---|---|
@@ -12,6 +12,7 @@ Baseline: commit 8f7547c. This inventory covers the major system update. Ignored
 | [BILLING.md](BILLING.md) | Modified | Documentation |
 | [CHANGELOG.md](CHANGELOG.md) | Modified | Documentation |
 | [DEPLOYMENT.md](DEPLOYMENT.md) | New | Documentation |
+| [DEPLOYMENT_STATUS.md](DEPLOYMENT_STATUS.md) | New | Production rollout scope and verification |
 | [DESIGN.md](DESIGN.md) | Modified | Documentation |
 | [EMAIL_SETUP.md](EMAIL_SETUP.md) | New | Documentation |
 | [emails/templates.json](emails/templates.json) | New | Email/configuration tooling |

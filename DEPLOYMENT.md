@@ -1,6 +1,6 @@
 # Deployment and verification
 
-No production database, account, SMTP provider, hosting configuration, or deployment was changed by this implementation. Run the following only against a reviewed staging environment first. Production rollout requires the project owner's explicit approval.
+The initial production backend rollout was explicitly approved and completed on 2026-12-10; see DEPLOYMENT_STATUS.md for its scope and verification limits. The instructions below remain the guide for subsequent environments and releases. Rehearse changes in staging first and obtain the project owner's explicit approval before a future production rollout. Preserve existing records and hosted configuration.
 
 ## Local development
 
@@ -34,7 +34,7 @@ Required Edge environment:
 - `APP_ORIGIN`: exact approved application origin(s); first is the recovery redirect destination.
 - `SECURE_EMAIL_CHANGE_ENABLED=true`: set only after verifying the hosted double-confirmation settings described in EMAIL_SETUP.md.
 
-Deploy with the Supabase project owner's existing CLI/workflow, for example `supabase functions deploy account-management --no-verify-jwt`. This documentation does not authorize running that deployment against production.
+Deploy with the Supabase project owner's existing CLI/workflow. For Supabase CLI 3, use an explicit target, for example `supabase functions deploy account-management --remote=<project-ref> --no-verify-jwt --use-api`. Hosted mutations require `--yes` in agent mode only after the owner has authorized that exact rollout. CLI 3 database commands target the local database by default; specify `--remote=<project-ref>` for every hosted operation. This documentation does not authorize a future production deployment.
 
 Configure verified SMTP sender/reply-to and upload/enable authentication and notification templates following EMAIL_SETUP.md. SMTP values are not frontend configuration. No payment-provider secret is required because no payment integration is claimed or simulated.
 
@@ -63,4 +63,4 @@ Use newly created dedicated accounts and disposable records, never existing prod
 
 ## External requirements still outstanding
 
-Supabase migrations and Edge deployment, actual public environment values, verified SMTP/domain and mail headers, hosted authentication settings, live dedicated-account smoke tests, real multi-session concurrency tests, and production approval. Payment collection/recurring billing remains deliberately unimplemented until a real provider is selected and verified. Loyalty reward redemption remains the existing future workflow; promotional reward issuance/claims are implemented.
+The initial production migrations, Edge deployment, public frontend configuration and explicit production approval are complete. Existing production URLs/redirects and custom SMTP configuration were inspected and preserved. Actual delivered mail/domain/headers/templates, remaining hosted authentication policy settings, dedicated-account smoke tests, real multi-session concurrency and physical device checks remain to be validated. Payment collection/recurring billing remains deliberately unimplemented until a real provider is selected and verified. Loyalty reward redemption remains the existing future workflow; promotional reward issuance/claims are implemented.

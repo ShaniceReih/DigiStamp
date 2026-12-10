@@ -1,6 +1,6 @@
 # Local verification and release gates
 
-Verification date: 2026-12-10 (Asia/Manila). This file distinguishes working local code from unconfigured hosted services. No production accounts, records, mail settings or deployments were modified.
+Verification date: 2026-12-10 (Asia/Manila). The checks below describe the initial local implementation. The subsequent owner-approved production backend rollout is recorded separately in DEPLOYMENT_STATUS.md; its infrastructure checks do not certify every authenticated user workflow or actual mail delivery.
 
 ## Completed checks
 
@@ -37,11 +37,11 @@ Browser checks also exercise merchant analytics/CSV, monthly mode, feedback, sub
 
 ## Outstanding external validation
 
-- Deploy the reviewed migrations/function and set real public frontend values in staging.
-- Configure and verify actual SMTP/domain/sender/Reply-To headers, hosted redirect allow-list, double email confirmation, security notifications and password policy.
+- Repeat the remaining workflow checks in a dedicated hosted staging environment. Production migrations/function and the live public frontend configuration are now deployed; see DEPLOYMENT_STATUS.md.
+- Verify actual SMTP/domain/sender/Reply-To headers and delivered templates, double email confirmation, security notifications and password policy. Existing production URLs/redirects and custom SMTP configuration were preserved during rollout.
 - Verify actual delivered/expired/reused recovery links, duplicate-email behavior, cross-device refresh-session revocation and Auth provider rate-limit capacity. Each checkout password confirmation makes an Auth verification request; configure provider quotas for actual traffic and use only trusted end-user-IP forwarding supported by the deployment.
 - Run stock/duplicate-request tests from separate live staging sessions, test real mobile camera permission/scanning and exercise existing storage/photo workflows against hosted services.
 - Review and document the business's actual retention policy. No legal retention-duration claim is made.
-- Obtain explicit project-owner approval before any production deployment. No payment integration is present; loyalty reward redemption remains the existing future workflow, while promotional claims are implemented.
+- Obtain explicit project-owner approval before future production deployments; approval for the initial backend rollout was received and executed. No payment integration is present; loyalty reward redemption remains the existing future workflow, while promotional claims are implemented.
 
-See DEPLOYMENT.md and EMAIL_SETUP.md for the ordered rollout and required settings. No feature should be described as production-verified until these gates pass.
+See DEPLOYMENT.md and EMAIL_SETUP.md for the ordered rollout and required settings. Production infrastructure verification must be distinguished from the dedicated-account, delivery, concurrency and device checks still outstanding.

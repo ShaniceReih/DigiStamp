@@ -1,8 +1,8 @@
 # DigiStamp implementation checklist
 
-Local implementation is verified with 35 automated tests, Deno type-checking and 28 SQL-backed browser screen checks. Auth/email transport is mocked in local tests; actual provider delivery and production behavior remain unverified until staging configuration.
+Local implementation is verified with 35 automated tests, Deno type-checking and 28 SQL-backed browser screen checks. The owner-approved production backend rollout and live infrastructure checks are recorded in DEPLOYMENT_STATUS.md. Auth/email transport is mocked in local tests; actual delivery and authenticated browser workflows require dedicated live validation.
 
-Status meanings: `[x]` verified locally; `[ ]` outstanding. Local verification does not mean a migration or function has been deployed.
+Status meanings: `[x]` completed at the stated local/live scope; `[ ]` outstanding. Local verification alone does not certify a hosted workflow.
 
 ## 1. System audit
 
@@ -53,6 +53,7 @@ Status meanings: `[x]` verified locally; `[ ]` outstanding. Local verification d
 - [x] Edge authentication, wrong-password, recovery, email and deletion behavior tests.
 - [x] Production build, lint, existing test regressions and browser/mobile checks.
 - [x] README, changelog, deployment/email configuration, feature matrix and metric definitions.
+- [x] Explicitly approved production schema/function rollout, encrypted application backup and live infrastructure/security checks; protected existing records preserved.
 - [ ] External production configuration and dedicated-account smoke tests (requires a configured Supabase environment; never use existing production accounts for destructive tests).
 
 ## Implementation decisions
@@ -67,6 +68,7 @@ The existing visual system remains authoritative. New controls use the current M
 - [ ] Configure actual public environment values, verified SMTP/domain, sender/Reply-To, redirect allow-list, double email confirmation and security notifications.
 - [ ] Verify real delivered/expired/reused links, cross-device Auth/session behavior, hosted photo services and camera scanning using dedicated test accounts.
 - [ ] Run simultaneous spins/claims from separate staging sessions and check real provider throughput limits.
-- [ ] Confirm the business retention policy and receive explicit approval before any production rollout.
+- [x] Receive explicit owner approval for the initial encrypted application backup and production backend rollout; completed on 2026-12-10.
+- [ ] Confirm the business retention policy and obtain approval for any future production rollout.
 
 Payment collection/recurring billing is not implemented; this brief explicitly permits administrator-managed assignments first. Existing loyalty reward redemption is not claimed as implemented; promotional reward issuance and claims are implemented and tested. See VERIFICATION.md, DEPLOYMENT.md and EMAIL_SETUP.md for evidence and limitations.

@@ -1,6 +1,6 @@
 # System audit and implementation map
 
-The source audit used local baseline commit `8f7547c` on `main`, after the requested GitHub sync. The working tree was clean before this update. Hosted Supabase configuration/data and deployment credentials were not supplied; findings about the database refer to checked-in migrations and isolated test execution, not an inspection of production.
+The initial source audit used local baseline commit `8f7547c` on `main`, after the requested GitHub sync. The working tree was clean before that update; hosted access was not initially supplied. A subsequent authenticated production inspection, approved encrypted backup and backend rollout were completed on 2026-12-10. See DEPLOYMENT_STATUS.md for current evidence and limits; the architecture map below retains the original audit context.
 
 ## Existing architecture retained
 
@@ -31,4 +31,4 @@ Migrations 001–009 remain unchanged. New migrations 010–014 extend the exist
 
 Branches share the existing business loyalty balance; purchase attribution preserves branch reporting and authorization. This follows the existing account model and the stated implementation assumption. Separate branch currencies would require a different product decision and migration.
 
-Production schema drift, case-insensitive legacy receipt collisions, hosted Auth/email settings and real service quotas must be reviewed in staging. See DEPLOYMENT.md for the security API cutover order. No database reset, production account deletion, deployment, commit or push was performed.
+Production schema compatibility and legacy receipt collisions were inspected before the approved backend rollout; protected record fingerprints were unchanged afterward. Future changes and the remaining email, concurrency and device checks still require appropriate validation. See DEPLOYMENT.md for the security API cutover order and DEPLOYMENT_STATUS.md for completed deployment checks. No database reset or production account deletion was performed.

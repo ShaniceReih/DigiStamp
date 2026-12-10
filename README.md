@@ -2,7 +2,7 @@
 
 DigiStamp is a mobile-first loyalty app built with React, TypeScript, Vite and Supabase. Customers collect business-specific stamps; owners and branch cashiers verify purchases using the existing dual QR workflow and their own password.
 
-The major system update is implemented locally. The new schema/functions must be deployed to a reviewed Supabase environment, and actual public environment values, hosted authentication and verified SMTP must be configured before live use. No production deployment or data changes were performed.
+The major system update's Supabase backend was deployed with the project owner's approval on 2026-12-10. The live Vercel frontend and Supabase schema/function are now aligned. Existing records and hosted Auth/SMTP settings were preserved. See [deployment status](DEPLOYMENT_STATUS.md) for completed checks and remaining dedicated-account, email and device validation.
 
 ## Run locally
 
@@ -28,10 +28,11 @@ Payments, automatic charging and invoice generation are not integrated. Existing
 - [Source audit and architecture map](SYSTEM_AUDIT.md)
 - [Changed/new file inventory](IMPLEMENTATION_FILES.md)
 - [Deployment, migrations, permissions and staging gates](DEPLOYMENT.md)
+- [Production backend deployment status](DEPLOYMENT_STATUS.md)
 - [Email/authentication configuration](EMAIL_SETUP.md)
 - [Subscription matrix and analytics definitions](ANALYTICS.md)
 - [Local verification evidence and remaining checks](VERIFICATION.md)
 - [Changelog](CHANGELOG.md)
 - [Product context](PRODUCT.md) and [existing visual system](DESIGN.md)
 
-Migration files 001?009 remain unchanged. Migrations 010?014 extend the existing business, reward and purchase records; they do not reset accounts, IDs or stamp balances. Branches share the business's balance and retain individual visit attribution. Preserve the migration order and coordinate the updated Edge function/frontend with the security grant changes.
+Migration files 001-009 remain unchanged. Migrations 010-014 extend the existing business, reward and purchase records; they do not reset accounts, IDs or stamp balances. Branches share the business's balance and retain individual visit attribution. Preserve the migration order and coordinate the updated Edge function/frontend with the security grant changes.
